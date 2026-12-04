@@ -92,8 +92,10 @@ footer p{margin:0}
 footer p+p{margin-top:.65em}
 [hidden]{display:none!important}
 @media(max-width:640px){
- header{padding:12px 0;gap:8px 10px}
- header .version{display:none}
+ header{padding:12px 0;gap:6px 10px}
+ header h1{order:1}
+ header .version{order:2;margin-left:auto;font-size:11px;padding:3px 9px}
+ header .tagline{order:3;flex:1 0 100%}
  .panel{padding:14px;border-radius:14px;margin-top:16px}
  .searchbox{flex-direction:column}
  .primary{padding:12px 18px}
@@ -112,12 +114,12 @@ footer p+p{margin-top:.65em}
  .card{padding:18px 22px}
 }
 </style>
-<header><h1>PBMed</h1><span class="tagline">La ricerca in fotobiomodulazione<small>a cura del dott. Michele Acanfora</small></span><small class="version">Ricerca locale · offline</small></header>
+<header><h1>PBMed</h1><span class="tagline">La ricerca in fotobiomodulazione<small>a cura del dott. Michele Acanfora</small></span><small class="version" id="catalogTotal"></small></header>
 <main>
 <section class="panel" aria-label="Ricerca"><h2 class="ask">Quale patologia ti interessa? (in italiano o in inglese)</h2><form id="form" role="search"><label class="sr-only" for="q">Cerca patologia, titolo o abstract</label><div class="searchbox"><div class="field"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg><input type="search" id="q" placeholder="Es. mucosite orale" autocomplete="off"><button type="button" id="clear" class="clear" aria-label="Cancella la ricerca" hidden>×</button></div><button class="primary">Cerca</button></div></form><div id="chips" class="chips"><span>Prova con:</span></div></section>
 <div class="filterbar" role="group" aria-label="Filtri"><div class="filtergrp"><label for="sort">Ordina</label><select id="sort"><option value="new" selected>Più recenti</option><option value="rel">Rilevanza</option><option value="old">Più vecchi</option></select></div></div>
 <section id="areaBox" class="areas" aria-labelledby="areaTitle"><h2 id="areaTitle">Filtra per area</h2><div id="areas" class="chips"></div><p class="info" id="areaCoverage"></p></section>
-<div class="tools"><p id="heading" aria-live="polite"></p></div>
+<div class="tools" id="resultsBar"><p id="heading" aria-live="polite"></p></div>
 <p class="info" id="status" role="status"></p><div id="suggest"></div><div id="activeFilters" class="activebar" hidden></div><section aria-labelledby="heading" id="cards"></section><button id="more" hidden>Mostra altri 20</button>
 </main><footer id="foot">
 <p>Selezione e organizzazione della letteratura: <strong>dott. Michele Acanfora</strong>, medico chirurgo. Dati bibliografici da PubMed (NLM); pagina indipendente. Ricerca di nuovi articoli programmata ogni giorno.</p>
@@ -128,6 +130,7 @@ footer p+p{margin-top:.65em}
 if(!location.pathname.endsWith('/search-template.html')){
 const db=JSON.parse(document.querySelector('#catalog').textContent), $=id=>document.getElementById(id);
 const fmt=n=>n.toLocaleString('it-IT'), norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+$('catalogTotal').textContent=fmt(db.count)+' paper raccolti';
 const elem=(tag,txt,cls)=>{let e=document.createElement(tag);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e};
 const wrap=s=>' '+s+' ', yr=a=>(a.date.match(/\b(?:18|19|20)\d{2}\b/)||[''])[0];
 function dateKey(a){const s=a.date.trim().toLowerCase(),year=Number(yr(a));if(!year)return 0;
@@ -275,8 +278,9 @@ function terms(){const raw=$('q').value.trim();if(!raw)return [];
  const t=topics.find(([,v])=>v.some(x=>norm(x)===norm(raw)));if(t)words.push(...t[1]);
  const p=presets.find(v=>norm(v[0])===norm(raw));if(p)words.push(...p.slice(1));
  return [...new Set(words.filter(w=>w.length>=3&&!stop.has(norm(w))))]}
-function setHeading(n){const h=$('heading');h.dataset.count=n;
- if(n===db.count){h.textContent=fmt(n)+' paper nel catalogo'}
+function setHeading(n){const h=$('heading'),bar=$('resultsBar'),unfiltered=!area&&!$('q').value.trim()&&n===db.count;h.dataset.count=n;
+ bar.classList.toggle('sr-only',unfiltered);
+ if(unfiltered){h.textContent=fmt(n)+' paper nel catalogo'}
  else{h.replaceChildren();h.append(elem('strong',fmt(n)),document.createTextNode(' di '+fmt(db.count)+' paper'))}}
 function toggleClear(){const b=$('clear');if(b)b.hidden=!$('q').value.trim()}
 let hits=[],shown=0;
